@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NIFTY · Live Trend</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Newsreader:ital,wght@1,400;1,500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #16140f;
+    --panel: #1d1a14;
+    --grid-line: rgba(232, 223, 201, 0.05);
+    --rule: #35301f;
+    --text: #ede6d6;
+    --text-muted: #8c8574;
+
+    --bullish: #2fa36b;
+    --bullish-glow: rgba(47, 163, 107, 0.35);
+    --bearish: #d2483f;
+    --bearish-glow: rgba(210, 72, 63, 0.35);
+    --neutral: #c79a3d;
+    --neutral-glow: rgba(199, 154, 61, 0.3);
+
+    --state-color: var(--text-muted);
+    --state-glow: transparent;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    background:
+      linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 100% 44px,
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 44px 100%,
+      var(--bg);
+    color: var(--text);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 6vh 5vw;
+    text-align: center;
+  }
+
+  .eyebrow {
+    font-family: "Newsreader", serif;
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-size: clamp(0.75rem, 1.6vw, 0.95rem);
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    margin-bottom: clamp(2rem, 6vh, 4rem);
+  }
+
+  .live-dot {
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 50%;
+    background: var(--state-color);
+    box-shadow: 0 0 0.6em var(--state-glow);
+    animation: breathe 2.4s ease-in-out infinite;
+  }
+
+  .verdict-wrap {
+    position: relative;
+  }
+
+  .verdict {
+    font-weight: 700;
+    font-size: clamp(2.75rem, 13vw, 8rem);
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+    color: var(--state-color);
+    text-shadow: 0 0 0.5em var(--state-glow);
+    transition: color 0.6s ease, text-shadow 0.6s ease;
+    margin: 0;
+  }
+
+  .verdict.flash {
+    animation: flash-pulse 0.9s ease;
+  }
+
+  .caption {
+    font-family: "Newsreader", serif;
+    font-style: italic;
+    color: var(--text-muted);
+    font-size: clamp(1rem, 2.4vw, 1.3rem);
+    margin-top: 0.3em;
+  }
+
+  .mechanism {
+    margin-top: clamp(1.5rem, 4vh, 2.5rem);
+    font-size: clamp(0.7rem, 1.5vw, 0.85rem);
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+    display: flex;
+    gap: 1.2em;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .mechanism .mark {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .divider {
+    width: 3em;
+    height: 1px;
+    background: var(--rule);
+    margin: clamp(2rem, 6vh, 3.5rem) 0;
+  }
+
+  .readout {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6em;
+  }
+
+  .spot {
+    font-size: clamp(1.4rem, 4vw, 2.1rem);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+
+  .spot .label {
+    font-size: 0.5em;
+    color: var(--text-muted);
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.4em;
+  }
+
+  .timestamp {
+    font-size: clamp(0.75rem, 1.8vw, 0.9rem);
+    color: var(--text-muted);
+  }
+
+  .message {
+    max-width: 26em;
+    font-family: "Newsreader", serif;
+    font-style: italic;
+    font-size: clamp(1.1rem, 2.8vw, 1.5rem);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  footer {
+    margin-top: clamp(3rem, 8vh, 5rem);
+    font-size: 0.7rem;
+    color: var(--rule);
+    letter-spacing: 0.05em;
+  }
+
+  @keyframes breathe {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+
+  @keyframes flash-pulse {
+    0% { opacity: 1; }
+    30% { opacity: 0.25; }
+    100% { opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .live-dot, .verdict.flash { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="eyebrow">
+    <span class="live-dot" id="liveDot"></span>
+    <span>NIFTY · LIVE TREND</span>
+  </div>
+
+  <div class="verdict-wrap">
+    <p class="verdict" id="verdict">—</p>
+    <p class="caption" id="caption">connecting…</p>
+  </div>
+
+  <div class="mechanism" id="mechanism" style="visibility:hidden">
+    <span>UPPER STRADDLE — <span class="mark" id="upMark">·</span></span>
+    <span>LOWER STRADDLE — <span class="mark" id="downMark">·</span></span>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="readout" id="readout" style="visibility:hidden">
+    <div class="spot">
+      <span class="label">Nifty 50 Spot</span>
+      <span id="spot">—</span>
+    </div>
+    <div class="timestamp" id="timestamp">as of —</div>
+  </div>
+
+  <div class="message" id="message" style="display:none"></div>
+
+  <footer>Point &amp; Figure straddle read · not investment advice</footer>
+
+<script>
+  const STATE_META = {
+    BULLISH: { color: "var(--bullish)", glow: "var(--bullish-glow)", caption: "trending up" },
+    BEARISH: { color: "var(--bearish)", glow: "var(--bearish-glow)", caption: "trending down" },
+    NEUTRAL: { color: "var(--neutral)", glow: "var(--neutral-glow)", caption: "no clear trend" },
+  };
+
+  const el = {
+    root: document.documentElement,
+    verdict: document.getElementById("verdict"),
+    caption: document.getElementById("caption"),
+    mechanism: document.getElementById("mechanism"),
+    upMark: document.getElementById("upMark"),
+    downMark: document.getElementById("downMark"),
+    readout: document.getElementById("readout"),
+    spot: document.getElementById("spot"),
+    timestamp: document.getElementById("timestamp"),
+    message: document.getElementById("message"),
+    liveDot: document.getElementById("liveDot"),
+  };
+
+  let lastSignal = null;
+
+  function setStateColor(varColorRef, varGlowRef) {
+    el.root.style.setProperty("--state-color", varColorRef);
+    el.root.style.setProperty("--state-glow", varGlowRef);
+  }
+
+  function fmtSpot(v) {
+    if (v == null) return "—";
+    return Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return "—";
+    try {
+      const d = new Date(iso);
+      return d.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour12: true }) + " IST";
+    } catch {
+      return iso;
+    }
+  }
+
+  function showMessage(text) {
+    el.message.style.display = "block";
+    el.message.textContent = text;
+    el.mechanism.style.visibility = "hidden";
+    el.readout.style.visibility = "hidden";
+  }
+
+  function render(data) {
+    el.message.style.display = "none";
+
+    if (data.status === "market_closed") {
+      setStateColor("var(--text-muted)", "transparent");
+      el.verdict.textContent = "MARKET CLOSED";
+      el.caption.textContent = "next session opens 9:15 AM IST";
+      showMessage("Nifty's trend read runs live during market hours (9:15 AM – 3:30 PM IST, Mon–Fri). Check back then.");
+      return;
+    }
+
+    if (data.status === "warming_up") {
+      setStateColor("var(--text-muted)", "transparent");
+      el.verdict.textContent = "READING THE OPEN";
+      el.caption.textContent = "first signal lands shortly";
+      showMessage("Setting up today's straddle charts off the opening levels — this only takes a minute after market open.");
+      return;
+    }
+
+    if (data.status === "error") {
+      setStateColor("var(--text-muted)", "transparent");
+      el.verdict.textContent = "FEED INTERRUPTED";
+      el.caption.textContent = "retrying automatically";
+      showMessage("The live data feed dropped momentarily. It reconnects on its own — no action needed.");
+      return;
+    }
+
+    // status === "live"
+    const meta = STATE_META[data.signal] || STATE_META.NEUTRAL;
+    setStateColor(meta.color, meta.glow);
+    el.verdict.textContent = data.signal || "NEUTRAL";
+    el.caption.textContent = meta.caption;
+
+    if (data.signal !== lastSignal && lastSignal !== null) {
+      el.verdict.classList.remove("flash");
+      void el.verdict.offsetWidth; // restart animation
+      el.verdict.classList.add("flash");
+    }
+    lastSignal = data.signal;
+
+    el.mechanism.style.visibility = "visible";
+    el.upMark.textContent = data.up_mark || "·";
+    el.downMark.textContent = data.down_mark || "·";
+
+    el.readout.style.visibility = "visible";
+    el.spot.textContent = fmtSpot(data.spot);
+    el.timestamp.textContent = "as of " + fmtTime(data.as_of);
+  }
+
+  async function poll() {
+    try {
+      const res = await fetch("/api/state", { cache: "no-store" });
+      const data = await res.json();
+      render(data);
+    } catch (e) {
+      setStateColor("var(--text-muted)", "transparent");
+      el.verdict.textContent = "OFFLINE";
+      el.caption.textContent = "can't reach the signal server";
+      showMessage("This page can't reach its backend right now. If you're the operator, check that the service is running.");
+    }
+  }
+
+  poll();
+  setInterval(poll, 10000);
+</script>
+
+</body>
+</html>
